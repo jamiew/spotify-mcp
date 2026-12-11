@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 import os
+import secrets
 from functools import partial
 from typing import TYPE_CHECKING
 
@@ -94,11 +95,14 @@ class LazyOAuth:
                     f"Spotify credentials are not configured: set {', '.join(missing)}"
                     " in the MCP server's environment, then restart it."
                 )
+            # An unguessable state makes spotipy reject any callback this login did
+            # not start, so a forged code can't sign the server into another account.
             self._oauth = SpotifyOAuth(
                 scope=",".join(SCOPES),
                 client_id=CLIENT_ID,
                 client_secret=CLIENT_SECRET,
                 redirect_uri=REDIRECT_URI,
+                state=secrets.token_urlsafe(32),
             )
         return self._oauth
 

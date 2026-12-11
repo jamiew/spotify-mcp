@@ -1,13 +1,17 @@
 """Tests for Spotify API client."""
 
 import json
+import threading
+from http.client import HTTPConnection
 from unittest.mock import MagicMock, patch
 from urllib.parse import parse_qs, urlparse
 
 import pytest
 import requests
 import spotipy
+import spotipy.oauth2
 from spotipy import SpotifyException
+from spotipy.exceptions import SpotifyStateError
 
 import spotify_mcp.spotify_api as spotify_api
 from spotify_mcp.errors import ModelVisibleError
@@ -73,6 +77,75 @@ class TestCreateClient:
 
         scopes = query["scope"][0].split()
         assert {"user-follow-read", "user-follow-modify"} <= set(scopes)
+
+
+def _login_with_callback(callback_query: str) -> str:
+    """Run spotipy's real local-server login, with the browser replaced by a GET
+    of `callback_query` against the callback server. Returns the accepted code."""
+    with patch.object(spotify_api, "REDIRECT_URI", "http://127.0.0.1:8888"):
+        oauth = create_client().auth_manager.oauth
+    servers = []
+    threads: list[threading.Thread] = []
+    real_start = spotipy.oauth2.start_local_http_server
+
+    def start_on_free_port(_port, *args, **kwargs):
+        servers.append(real_start(0, *args, **kwargs))
+        return servers[0]
+
+    def browser(_url):
+        host, port = servers[0].server_address[:2]
+
+        def hit():
+            conn = HTTPConnection(host, port, timeout=5)
+            conn.request("GET", "/?" + callback_query.format(state=oauth.state))
+            conn.getresponse().read()
+            conn.close()
+
+        thread = threading.Thread(target=hit)
+        thread.start()
+        threads.append(thread)
+
+    with (
+        patch.object(spotipy.oauth2, "start_local_http_server", start_on_free_port),
+        patch.object(spotipy.oauth2.webbrowser, "open", browser),
+    ):
+        try:
+            return oauth.get_auth_response(open_browser=True)
+        finally:
+            for thread in threads:
+                thread.join()
+            for server in servers:
+                server.server_close()
+
+
+class TestLoginState:
+    """Prior finding C1: without OAuth state, any authorization code delivered to
+    the local callback was accepted, so an attacker could sign the server into
+    their own Spotify account."""
+
+    def test_each_login_sends_its_own_unguessable_state(self):
+        states = [
+            parse_qs(
+                urlparse(create_client().auth_manager.oauth.get_authorize_url()).query
+            )["state"][0]
+            for _ in range(2)
+        ]
+
+        assert states[0] != states[1]
+        assert all(len(state) >= 32 for state in states)
+
+    def test_callback_with_matching_state_is_accepted(self):
+        assert _login_with_callback("code=ours&state={state}") == "ours"
+
+    def test_callback_with_forged_state_is_rejected(self):
+        with pytest.raises(SpotifyStateError):
+            _login_with_callback("code=attacker&state=forged")
+
+    def test_callback_without_state_is_rejected(self):
+        # spotipy 2.26 detects the mismatch but fails building SpotifyStateError's
+        # message from the missing state, so it surfaces as a TypeError.
+        with pytest.raises((SpotifyStateError, TypeError)):
+            _login_with_callback("code=attacker")
 
 
 class TestWithFallback:
