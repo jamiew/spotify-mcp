@@ -72,6 +72,13 @@ class TestSpotifyErrorHandling:
         assert isinstance(result, ValueError)
         assert "rate limit" in str(result).lower()
 
+    def test_gone_endpoint_is_not_a_missing_track(self):
+        error = SpotifyMCPError.from_spotify_exception(
+            SpotifyException(410, -1, "Gone")
+        )
+        assert error.code == SpotifyMCPErrorCode.API_UNAVAILABLE
+        assert "changelog" in _format_error(error).lower()
+
     def test_handle_500_server_error(self):
         """Test handling 500 Internal Server Error."""
         error = SpotifyException(500, -1, "Internal server error")
@@ -170,8 +177,7 @@ class TestSpotifyMCPError:
 
 
 class TestSpotifyReasonIsPreserved:
-    """Dropping Spotify's machine-readable `reason` is what makes upstream
-    changes undiagnosable from a tool failure — see the CLAUDE.md note."""
+    """Clients need Spotify's reason to distinguish failures with the same status."""
 
     def test_reason_lands_on_the_error_and_in_the_message(self):
         exc = SpotifyException(403, -1, "Forbidden", reason="UNKNOWN")

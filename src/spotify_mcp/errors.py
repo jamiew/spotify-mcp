@@ -186,7 +186,7 @@ def _classify(
         return (
             SpotifyMCPErrorCode.API_UNAVAILABLE,
             "Spotify no longer serves this capability for this app",
-            "Run /spotify-api-watch to check for upstream changes",
+            "Check Spotify's Web API changelog for changes to this endpoint",
         )
 
     if status_code and status_code >= 500:
