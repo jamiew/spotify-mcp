@@ -13,12 +13,12 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v8.1.0
+        uses: astral-sh/setup-uv@v10.4.2
         with:
-          version: "0.13.7"
+          version: "0.13.15"
 
       - name: Install dependencies
         run: uv sync --locked --all-groups
@@ -47,8 +47,8 @@ jobs:
       # Pinned release; the SHA-256 comes from that release's registry_<ver>_checksums.txt.
       - name: Install mcp-publisher
         env:
-          MCP_PUBLISHER_VERSION: v1.8.8
-          MCP_PUBLISHER_SHA256: 09f1fa70ee146b640584274a1a6b2b8a0310b05d4321fa9224e6df6a016d67f4
+          MCP_PUBLISHER_VERSION: v1.8.30
+          MCP_PUBLISHER_SHA256: a0d546ee7d174b8c47465be5053df11992faf805cc13fb76720cb5c7b446247f
         run: |
           curl -fsSL -o mcp-publisher.tar.gz "https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}/mcp-publisher_linux_amd64.tar.gz"
           echo "${MCP_PUBLISHER_SHA256}  mcp-publisher.tar.gz" | sha256sum -c -
