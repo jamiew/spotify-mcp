@@ -73,7 +73,9 @@ class TestSpotifyErrorHandling:
         assert "rate limit" in str(result).lower()
 
     def test_gone_endpoint_is_not_a_missing_track(self):
-        error = SpotifyMCPError.from_spotify_exception(SpotifyException(410, -1, "Gone"))
+        error = SpotifyMCPError.from_spotify_exception(
+            SpotifyException(410, -1, "Gone")
+        )
         assert error.code == SpotifyMCPErrorCode.API_UNAVAILABLE
         assert "changelog" in _format_error(error).lower()
 
