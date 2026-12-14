@@ -20,6 +20,10 @@ class TestNormalizeRedirectUri:
         result = normalize_redirect_uri("https://localhost:9000/auth/spotify")
         assert result == "https://127.0.0.1:9000/auth/spotify"
 
+    def test_does_not_rewrite_the_callback_query(self):
+        url = "http://localhost:8888/path?next=localhost"
+        assert normalize_redirect_uri(url) == "http://127.0.0.1:8888/path?next=localhost"
+
     def test_leaves_non_localhost_untouched(self):
         url = "https://example.com:443/callback"
         assert normalize_redirect_uri(url) == url
