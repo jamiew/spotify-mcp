@@ -4,6 +4,9 @@
 - Spotify login sends a random OAuth `state` and rejects callbacks that don't return it.
   Before, any authorization code reaching the local callback during login was accepted,
   so a crafted link could sign the server into someone else's Spotify account.
+- The server no longer crashes at startup on Windows. `main()` set a `SIGPIPE` handler,
+  which Windows lacks, so it raised `AttributeError` and the client saw only
+  "Connection closed".
 
 ## 2026-11-07 — 0.9.2
 - `get_playlist_tracks` rejects `limit` below 1 before calling Spotify. A zero or negative
