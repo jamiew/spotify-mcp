@@ -236,11 +236,12 @@ def playlist_items(
     """
     pid = to_id(playlist_id)
     params = {"limit": limit, "offset": offset, "additional_types": "track,episode"}
-    return with_fallback(
+    result: dict = with_fallback(
         "playlist-items",
         lambda: sp._get(f"playlists/{pid}/items", **params),
         lambda: sp._get(f"playlists/{pid}/tracks", **params),
     )
+    return result
 
 
 def playlist_total(sp: spotipy.Spotify, playlist_id: str) -> int | None:
@@ -261,11 +262,12 @@ def create_playlist(
 ) -> dict:
     """Restricted moved playlist creation from /users/{id}/playlists to /me/playlists."""
     body = {"name": name, "public": public, "description": description}
-    return with_fallback(
+    result: dict = with_fallback(
         "create-playlist",
         lambda: sp._post("me/playlists", payload=body),
         lambda: sp._post(f"users/{sp.current_user()['id']}/playlists", payload=body),
     )
+    return result
 
 
 def playlist_add_items(
@@ -275,11 +277,12 @@ def playlist_add_items(
     body: dict = {"uris": uris}
     if position is not None:
         body["position"] = position
-    return with_fallback(
+    result: dict = with_fallback(
         "playlist-items",
         lambda: sp._post(f"playlists/{pid}/items", payload=body),
         lambda: sp._post(f"playlists/{pid}/tracks", payload=body),
     )
+    return result
 
 
 def playlist_remove_items(
@@ -288,11 +291,12 @@ def playlist_remove_items(
     """Restricted keys the DELETE body off `items`; legacy off `tracks`."""
     pid = to_id(playlist_id)
     entries = [{"uri": uri} for uri in uris]
-    return with_fallback(
+    result: dict = with_fallback(
         "playlist-items",
         lambda: sp._delete(f"playlists/{pid}/items", payload={"items": entries}),
         lambda: sp._delete(f"playlists/{pid}/tracks", payload={"tracks": entries}),
     )
+    return result
 
 
 def playlist_reorder_items(
@@ -312,11 +316,12 @@ def playlist_reorder_items(
     }
     if snapshot_id:
         body["snapshot_id"] = snapshot_id
-    return with_fallback(
+    result: dict = with_fallback(
         "playlist-items",
         lambda: sp._put(f"playlists/{pid}/items", payload=body),
         lambda: sp._put(f"playlists/{pid}/tracks", payload=body),
     )
+    return result
 
 
 # /me/library takes its URIs as a query parameter: a JSON body is rejected with
