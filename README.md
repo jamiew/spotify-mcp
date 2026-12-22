@@ -174,7 +174,8 @@ confirmation; those behaviors are not universal.
 [MIT license](LICENSE), copyright 2025 Varun Neal Srivastava.
 Thanks to [@varunneal](https://github.com/varunneal) for the original project,
 [@jamiew](https://github.com/jamiew), [@jonico](https://github.com/jonico),
-[@tedeuxx](https://github.com/tedeuxx), and
-[@karimStekelenburg](https://github.com/karimStekelenburg).
+[@tedeuxx](https://github.com/tedeuxx),
+[@karimStekelenburg](https://github.com/karimStekelenburg), and
+[@pipe1os](https://github.com/pipe1os) for fixing startup on Windows.
 
 Banner made with [Glif](https://glif.app).
