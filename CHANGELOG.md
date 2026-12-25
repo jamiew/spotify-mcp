@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2026-12-25 — 0.9.3
 - Spotify login sends a random OAuth `state` and rejects callbacks that don't return it.
   Before, any authorization code reaching the local callback during login was accepted,
   so a crafted link could sign the server into someone else's Spotify account.
