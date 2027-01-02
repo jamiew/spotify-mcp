@@ -70,7 +70,8 @@ Do not automatically delete the auth cache.
 
 48 tools, six resources (user, playback, track, playlist, artist, album), and five prompts.
 Tools provide typed outputs and behavior annotations; large playlist reads report progress.
-Playlist removal asks for confirmation where supported, reordering uses snapshot guards,
+For playlist removal, check the confirmation box before accepting if your client shows a form.
+Reordering uses snapshot guards,
 and playback control attempts best-effort read-after-write confirmation, not guaranteed success.
 
 ### Tools

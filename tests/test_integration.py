@@ -143,9 +143,9 @@ async def test_stdio_removal_asks_before_touching_spotify(tmp_path, mode):
             {"playlist_id": "pl1", "track_uris": ["t1"]},
         )
 
-    assert decline.questions == [
-        "Remove 1 track(s) from playlist pl1? This cannot be undone."
-    ]
+    assert len(decline.questions) == 1
+    assert "pl1" in decline.questions[0]
+    assert "confirmation box" in decline.questions[0]
     assert not result.is_error
     assert result.structured_content is not None
     assert result.structured_content["status"] == "cancelled"

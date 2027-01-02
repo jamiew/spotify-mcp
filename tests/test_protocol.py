@@ -77,8 +77,9 @@ class TestRemovalConfirmation:
             ElicitResult(action="decline"),
             ElicitResult(action="cancel"),
             ElicitResult(action="accept", content={"confirm": False}),
+            ElicitResult(action="accept", content={}),
         ],
-        ids=["declined", "cancelled", "accepted-unticked"],
+        ids=["declined", "cancelled", "accepted-unticked", "accepted-omitted"],
     )
     async def test_unconfirmed_removal_keeps_the_tracks(
         self, mode, mock_spotify_api, reply
@@ -91,6 +92,12 @@ class TestRemovalConfirmation:
         assert len(answer.questions) == 1
         assert not result.is_error
         assert result.structured_content["status"] == "cancelled"
+        message = result.structured_content["message"]
+        if reply.action == "accept":
+            assert "confirmation box" in message
+            assert "cancelled by user" not in message
+        else:
+            assert "cancelled by user" in message
         mock_spotify_api._delete.assert_not_called()
 
     async def test_clients_without_elicitation_remove_without_asking(

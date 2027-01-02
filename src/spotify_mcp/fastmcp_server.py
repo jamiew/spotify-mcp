@@ -1366,7 +1366,7 @@ def confirm_removal(
         return RemovalConfirmation(confirm=True)
     return Elicit(
         f"Remove {len(uris)} track(s) from playlist {playlist_id}? "
-        "This cannot be undone.",
+        "Check the confirmation box before accepting. This cannot be undone.",
         RemovalConfirmation,
     )
 
@@ -1395,13 +1395,15 @@ def remove_tracks_from_playlist(
     """
     uris = [to_playable_uri(uri) for uri in track_uris]
 
-    # Decline, cancel, or accepting with the box unticked all keep the tracks.
-    if not (
-        isinstance(confirmation, AcceptedElicitation) and confirmation.data.confirm
-    ):
+    if not isinstance(confirmation, AcceptedElicitation):
         return ActionResult(
             status="cancelled",
             message="Removal cancelled by user",
+        )
+    if not confirmation.data.confirm:
+        return ActionResult(
+            status="cancelled",
+            message="Nothing removed. Check the confirmation box before accepting.",
         )
 
     result = spotify_api.playlist_remove_items(spotify_client, playlist_id, uris)
