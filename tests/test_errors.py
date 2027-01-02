@@ -2,6 +2,11 @@
 Tests for error handling.
 """
 
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+import pytest
+import spotipy
 from spotipy import SpotifyException
 
 from spotify_mcp.errors import (
@@ -10,6 +15,7 @@ from spotify_mcp.errors import (
     _format_error,
     convert_spotify_error,
 )
+from spotify_mcp.spotify_api import RETRY_STATUS_CODES
 
 
 class TestSpotifyErrorHandling:
@@ -164,15 +170,35 @@ class TestSpotifyMCPError:
         assert error.code == SpotifyMCPErrorCode.PLAYLIST_NOT_FOUND
 
     def test_exhausted_server_error_retries_are_an_outage_not_a_rate_limit(self):
-        # The exact exception spotipy raises after urllib3 gives up on 5xx retries.
-        exc = SpotifyException(
-            429,
-            -1,
-            "/v1/me/library/contains?uris=x:\n Max Retries",
-            reason="too many 500 error responses",
-        )
-        error = SpotifyMCPError.from_spotify_exception(exc)
+        # Goes through spotipy's real retry stack: before 2.26.1 it reported every
+        # exhausted retry as a 429, whatever status Spotify had returned.
+        requests_seen = 0
 
+        class Unavailable(BaseHTTPRequestHandler):
+            def do_GET(self) -> None:
+                nonlocal requests_seen
+                requests_seen += 1
+                self.send_response(503)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+
+            def log_message(self, *args: object) -> None:
+                pass
+
+        with HTTPServer(("127.0.0.1", 0), Unavailable) as server:
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            client = spotipy.Spotify(
+                auth="token", status_forcelist=RETRY_STATUS_CODES, backoff_factor=0
+            )
+            client._session.trust_env = False  # Never send loopback to a proxy.
+            try:
+                with pytest.raises(SpotifyException) as raised:
+                    client._get(f"http://127.0.0.1:{server.server_port}/v1/me")
+            finally:
+                server.shutdown()
+
+        assert requests_seen == 1 + client.status_retries
+        error = SpotifyMCPError.from_spotify_exception(raised.value)
         assert error.code == SpotifyMCPErrorCode.API_UNAVAILABLE
 
 

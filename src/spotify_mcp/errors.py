@@ -101,19 +101,6 @@ def _classify(
             "no reset time is guaranteed",
         )
 
-    # spotipy raises SpotifyException(429, -1, "… Max Retries") when urllib3
-    # exhausts its retries, whatever status was actually retried. We only retry
-    # 500/502/503/504, so this is an outage, not a quota problem; reporting it
-    # as rate limiting sends the caller off to back off on the wrong thing.
-    # Check `msg`: `str(exc)` appends ", reason: too many 500 error responses".
-    retry_msg = str(getattr(exc, "msg", ""))
-    if status_code == 429 and retry_msg.rstrip().endswith("Max Retries"):
-        return (
-            SpotifyMCPErrorCode.API_UNAVAILABLE,
-            "Spotify API is temporarily unavailable (retries exhausted)",
-            "Try again in a few minutes",
-        )
-
     if status_code == 401:
         if "token expired" in lowered:
             return (
